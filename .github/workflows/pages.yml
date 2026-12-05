@@ -1,0 +1,27 @@
+name: Deploy showcase
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Fetch packages from the private repo
+        env:
+          GH_TOKEN: ${{ secrets.PRO_PACKAGES_TOKEN }}
+        run: |
+          mkdir -p artifacts
+          gh release download v1.0.0 --repo Sreenivassan/usedevhookstarballs --pattern '*.tgz' --dir artifacts
+      - run: npm run refresh && npm run build
+        working-directory: tarball-app
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: tarball-app/dist }
+      - uses: actions/deploy-pages@v4
