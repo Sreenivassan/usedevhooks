@@ -1,0 +1,5 @@
+{ "page": 1, "total": 3, "users": [
+  { "id": 1, "name": "Meenakshi Traders", "city": "Madurai", "outstanding": 1250000 },
+  { "id": 2, "name": "Kovai Textiles", "city": "Coimbatore", "outstanding": 248000 },
+  { "id": 3, "name": "Sundar Electronics", "city": "Chennai", "outstanding": 38900 }
+] }
