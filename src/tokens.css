@@ -1,0 +1,62 @@
+/* Design tokens. Every colour in app.css comes from here. */
+:root {
+  --bg: #0b0d13;
+  --surf: #11141c;
+  --surf2: #171b25;
+  --surf3: #1e2432;
+  --line: #232a39;
+  --line2: #323b4e;
+  --ink: #e9ecf4;
+  --ink2: #99a3b8;
+  --ink3: #6a7488; /* disabled text and non-text marks only: 3.9:1 on --surf, below the 4.5:1 text bar */
+  --accent: #3b82f6; /* FILL ONLY, 3.7:1 as text */
+  --accent-text: #7aadff;
+  --on-accent: #0b0d13; /* text on an accent fill */
+  --ok: #34d399;
+  --warn: #f5b445;
+  --danger: #f87171;
+  --neutral: #4b5563;
+
+  /* Registry hues (neutral names, never module names) */
+  --hue-teal: #2dd4bf;
+  --hue-violet: #a78bfa;
+  --hue-fuchsia: #e879f9;
+  --hue-sky: #38bdf8;
+  --hue-stone: #a8a29e;
+
+  --r1: 6px;
+  --r2: 8px;
+  --r3: 12px;
+  --r4: 16px;
+  --rp: 999px;
+
+  --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  --bg: #f3f5f9;
+  --surf: #ffffff;
+  --surf2: #f1f3f8;
+  --surf3: #e4e8f0;
+  --line: #dfe3ec;
+  --line2: #c3cad9;
+  --ink: #11151e;
+  --ink2: #434c5f;
+  --ink3: #5b6579;
+  --accent: #2563eb;
+  --accent-text: #1d4ed8;
+  --on-accent: #ffffff;
+  --ok: #047857;
+  --warn: #b45309;
+  --danger: #b91c1c;
+  --neutral: #6b7280;
+
+  --hue-teal: #0f766e;
+  --hue-violet: #6d28d9;
+  --hue-fuchsia: #a21caf;
+  --hue-sky: #0369a1;
+  --hue-stone: #78716c;
+
+  color-scheme: light;
+}
