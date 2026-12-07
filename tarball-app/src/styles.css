@@ -106,7 +106,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .outline a[aria-current="true"] { border-left-color: var(--accent); color: var(--ink); font-weight: 600; }
 
 /* ---- prose ---- */
-.doc { max-width: 820px; margin: 0 auto; }
+.doc { max-width: 900px; margin: 0 auto; }
 .doc h1 { font: 700 24px/32px var(--font); margin: 0; }
 .doc h2 { font: 600 15px/20px var(--font); margin: 0; }
 .doc section { margin-top: 40px; scroll-margin-top: 72px; }

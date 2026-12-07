@@ -1,0 +1,83 @@
+name: Deploy kanban-docs to GitHub Pages
+
+# GitHub only reads workflows from the repository root: copy this file to <repo root>/.github/workflows/pages.yml.
+
+# Placeholders to fill in before the first run:
+#   <USERNAME>  your GitHub user or organisation
+#   <REPO>      this (public) site repository
+#   PRO_TARBALL_TOKEN  repository secret: a fine-grained token with read access to the PRIVATE repo that holds the tarballs
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+env:
+  # Private repository (or release) that holds the six .tgz files. Never this public repo.
+  TARBALL_REPO: <USERNAME>/<PRIVATE-TARBALLS-REPO>
+  TARBALL_TAG: ui-pro-latest
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: kanban-docs
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Download the tarballs from the private repository
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ secrets.PRO_TARBALL_TOKEN }}   # never echoed; masked by GitHub
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          gh release download "$TARBALL_TAG" --repo "$TARBALL_REPO" --dir artifacts \
+            --pattern 'usedevhooks-hooks-1.0.0.tgz' \
+            --pattern 'usedevhooks-hooks-pro-1.0.0.tgz' \
+            --pattern 'usedevhooks-icons-1.0.0.tgz' \
+            --pattern 'usedevhooks-soixa-1.0.0.tgz' \
+            --pattern 'usedevhooks-ui-1.0.0.tgz' \
+            --pattern 'usedevhooks-ui-pro-1.0.0.tgz'
+          ls artifacts | sed 's/^/got /'
+
+      - name: Install from the tarballs and build
+        env:
+          VITE_BASE: /<REPO>/
+        run: |
+          npm run refresh
+          npm run build
+
+      - name: Make sure nothing private is in the build output
+        run: |
+          if find dist \( -name '*.tgz' -o -name '*.map' \) | grep -q .; then
+            echo "dist contains a tarball or a source map"; exit 1
+          fi
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: kanban-docs/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
