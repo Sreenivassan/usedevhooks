@@ -1,0 +1,39 @@
+{
+  "name": "kanban-docs",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "refresh": "node scripts/refresh.mjs",
+    "dev": "vite --port 5176",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 5176"
+  },
+  "dependencies": {
+    "@usedevhooks/hooks": "file:../artifacts/usedevhooks-hooks-1.0.0.tgz",
+    "@usedevhooks/hooks-pro": "file:../artifacts/usedevhooks-hooks-pro-1.0.0.tgz",
+    "@usedevhooks/icons": "file:../artifacts/usedevhooks-icons-1.0.0.tgz",
+    "@usedevhooks/soixa": "file:../artifacts/usedevhooks-soixa-1.0.0.tgz",
+    "@usedevhooks/ui": "file:../artifacts/usedevhooks-ui-1.0.0.tgz",
+    "@usedevhooks/ui-pro": "file:../artifacts/usedevhooks-ui-pro-1.0.0.tgz",
+    "react": "19.1.0",
+    "react-dom": "19.1.0"
+  },
+  "overrides": {
+    "@usedevhooks/hooks": "file:../artifacts/usedevhooks-hooks-1.0.0.tgz",
+    "@usedevhooks/hooks-pro": "file:../artifacts/usedevhooks-hooks-pro-1.0.0.tgz",
+    "@usedevhooks/icons": "file:../artifacts/usedevhooks-icons-1.0.0.tgz",
+    "@usedevhooks/soixa": "file:../artifacts/usedevhooks-soixa-1.0.0.tgz",
+    "@usedevhooks/ui": "file:../artifacts/usedevhooks-ui-1.0.0.tgz"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.1.8",
+    "@types/node": "22.15.30",
+    "@types/react": "19.1.6",
+    "@types/react-dom": "19.1.6",
+    "@vitejs/plugin-react": "4.5.2",
+    "tailwindcss": "4.1.8",
+    "typescript": "5.8.3",
+    "vite": "6.3.5"
+  }
+}
