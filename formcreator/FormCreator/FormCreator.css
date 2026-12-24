@@ -1,0 +1,146 @@
+/* FormCreator
+   Colours and spacing can be overridden on the form with the --hk-fc-* variables. */
+.hk-fc {
+  --hk-fc-accent: #1d4ed8;
+  --hk-fc-accent-hover: #1e40af;
+  --hk-fc-error: #b91c1c;
+  --hk-fc-muted: #475569;
+  --hk-fc-gap: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--hk-fc-gap);
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  font-family: inherit;
+}
+
+.hk-fc-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 650;
+  color: #0f172a;
+}
+.hk-fc-subtext {
+  margin: -8px 0 0;
+  font-size: 0.875rem;
+  color: var(--hk-fc-muted);
+}
+
+.hk-fc-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--hk-fc-cols, 1), minmax(0, 1fr));
+  gap: var(--hk-fc-gap);
+  align-items: start;
+}
+.hk-fc-field {
+  min-width: 0;
+}
+.hk-fc-field--full {
+  grid-column: 1 / -1;
+}
+@media (max-width: 560px) {
+  .hk-fc-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.hk-fc-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.hk-fc-field .hk-dropdown {
+  display: flex;
+  width: 100%;
+}
+.hk-fc-field .hk-input-error {
+  color: var(--hk-fc-error);
+}
+.hk-fc-field .hk-input-helper {
+  color: var(--hk-fc-muted);
+}
+.hk-fc-field .hk-dropdown-error {
+  color: var(--hk-fc-error);
+}
+
+.hk-fc-textarea {
+  width: 100%;
+  min-height: 96px;
+  box-sizing: border-box;
+  resize: vertical;
+  line-height: 1.4;
+}
+.hk-fc-textarea:focus {
+  border-color: var(--hk-fc-accent);
+  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.18);
+}
+
+.hk-fc-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.hk-fc-group > legend {
+  padding: 0;
+  margin-bottom: 4px;
+}
+.hk-fc-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+.hk-fc-range {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.hk-fc-range > * {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+.hk-fc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.hk-fc .hk-fc-btn {
+  width: auto; /* @usedevhooks/ui's .hk-btn is full width */
+  min-width: 120px;
+  justify-content: center;
+  background: var(--hk-fc-accent);
+  min-height: 40px;
+  padding: 8px 18px;
+}
+.hk-fc .hk-fc-btn:hover {
+  background: var(--hk-fc-accent-hover);
+}
+.hk-fc .hk-fc-btn:focus-visible {
+  outline: 2px solid var(--hk-fc-accent);
+  outline-offset: 2px;
+}
+.hk-fc .hk-fc-btn--secondary {
+  background: #fff;
+  color: #1e293b;
+  border: 1px solid #94a3b8;
+}
+.hk-fc .hk-fc-btn--secondary:hover {
+  background: #f1f5f9;
+}
+
+/* Contrast fixes for the @usedevhooks/ui controls when used inside a FormCreator
+   (the default placeholder, hint and link colours are below WCAG AA on white). */
+.hk-fc .hk-dropdown-placeholder {
+  color: #64748b;
+}
+.hk-fc .hk-file-hint {
+  color: #64748b;
+}
+.hk-fc .hk-file-browse {
+  color: #4338ca;
+}

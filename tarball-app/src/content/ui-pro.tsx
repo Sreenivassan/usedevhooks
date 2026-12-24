@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { AreaChart, CalendarPro, FunnelChart, GaugeChart, HeatmapChart, KanbanBoard, RadarChart, StackedBarChart, moveKanbanCard, type CalendarProEvent, type KanbanCard, type KanbanMove } from "@usedevhooks/ui-pro";
+import { AreaChart, CalendarPro, FunnelChart, GaugeChart, HeatmapChart, FormCreator, KanbanBoard, RadarChart, StackedBarChart, moveKanbanCard, type CalendarProEvent, type FormCreatorField, type FormCreatorValues, type KanbanCard, type KanbanMove } from "@usedevhooks/ui-pro";
 import { useToast } from "@usedevhooks/ui";
 import type { HookDoc } from "../types";
 import { Demo, Log, Stat, Stats, fmtRs, useLog } from "../demos/kit";
@@ -36,19 +36,61 @@ function CalendarProDemo() {
 function KanbanDemo() {
   const [cards, setCards] = useState<KanbanCard[]>(makeCards);
   const { lines, push } = useLog(6);
+  const { addToast } = useToast();
   const move = (m: KanbanMove) => {
     setCards((c) => moveKanbanCard(c, m));
     push(`${m.cardId}: ${m.fromColumnId} -> ${m.toColumnId} at ${m.index}`);
   };
   return (
-    <Demo title="Drag cards, or use Space and the arrow keys" hint="Packing has a limit of 3, so its header turns red when exceeded. Mouse drag does not work on touch screens; use the keyboard flow there.">
+    <Demo title="Drag, add, edit, star and remind" hint="Use the pencil on a card to edit it and the star to mark it. Set a reminder a minute ahead and wait to see onReminderDue fire. Mouse drag does not work on touch screens; use the keyboard flow there.">
       <KanbanBoard
         columns={KANBAN_COLUMNS} cards={cards} onCardMove={move}
-        onCardAdd={({ columnId, title }) => { setCards((c) => [...c, { id: `n${Date.now()}`, columnId, title }]); push(`added "${title}"`); }}
+        onCardAdd={(draft) => { setCards((c) => [...c, { ...draft, id: `n${Date.now()}` }]); push(`added "${draft.title}"`); }}
+        onCardUpdate={(card) => { setCards((c) => c.map((x) => (x.id === card.id ? card : x))); push(`updated "${card.title}"${card.starred ? " (starred)" : ""}`); }}
         onCardDelete={(card) => { setCards((c) => c.filter((x) => x.id !== card.id)); push(`deleted ${card.id}`); }}
+        onReminderDue={(card) => { addToast({ type: "info", message: `Reminder: ${card.title}` }); push(`reminder due: ${card.title}`); setCards((c) => c.map((x) => (x.id === card.id ? { ...x, reminder: undefined } : x))); }}
         onCardClick={(card) => push(`opened ${card.id}`)}
       />
-      <Stats>{KANBAN_COLUMNS.map((c) => <Stat key={c.id} label={c.title} value={cards.filter((x) => x.columnId === c.id).length} />)}</Stats>
+      <Stats>{KANBAN_COLUMNS.map((c) => <Stat key={c.id} label={c.title} value={cards.filter((x) => x.columnId === c.id).length} />)}<Stat label="starred" value={cards.filter((x) => x.starred).length} /></Stats>
+      <Log lines={lines} />
+    </Demo>
+  );
+}
+
+/* ------------------------------------------------------------- FormCreator */
+const PICKUP_FIELDS: FormCreatorField[] = [
+  { type: "text", name: "customer", label: "Customer name", placeholder: "Meenakshi Traders", required: true },
+  { type: "email", name: "email", label: "Contact email", required: true, helperText: "The tracking link is sent here" },
+  { type: "tel", name: "phone", label: "Phone", placeholder: "98765 43210" },
+  { type: "number", name: "declared", label: "Declared value (Rs)", placeholder: "125000" },
+  { type: "select", name: "courier", label: "Courier", options: ["SwiftEx", "RoadRun", "AeroPost"], required: true },
+  { type: "radio", name: "service", label: "Service", options: ["Standard", "Express"], defaultValue: "Standard" },
+  { type: "date", name: "pickup", label: "Pickup date", required: true },
+  { type: "daterange", name: "window", label: "Delivery window", fromLabel: "Earliest", toLabel: "Latest" },
+  { type: "file", name: "photos", label: "Parcel photos", accept: "image/*", multiple: true, fullWidth: true },
+  { type: "textarea", name: "notes", label: "Handling notes", placeholder: "Fragile, keep upright", fullWidth: true },
+  { type: "checkbox", name: "insured", label: "Insure this parcel", defaultValue: true },
+  { type: "reset", name: "reset", label: "Reset" },
+];
+function FormCreatorDemo() {
+  const [cols, setCols] = useState<1 | 2 | 3>(2);
+  const [out, setOut] = useState("");
+  const { lines, push } = useLog(4);
+  const onSubmit = (v: FormCreatorValues) => {
+    setOut(JSON.stringify(v, (_k, x) => (x instanceof File ? `${x.name} (${x.size} bytes)` : x), 2));
+    push(`submitted ${Object.keys(v).length} values`);
+  };
+  return (
+    <Demo title="A pickup request with every common field type" hint="Press Submit with the form empty to see the checks. Change the columns to see the layout; below about 520 px of width it always stacks.">
+      <label className="row" style={{ gap: 8 }}>
+        <span>columns</span>
+        <select value={cols} onChange={(e) => setCols(Number(e.target.value) as 1 | 2 | 3)} aria-label="Columns">
+          <option value={1}>1</option><option value={2}>2</option><option value={3}>3</option>
+        </select>
+      </label>
+      <FormCreator title="Book a pickup" subtext="Fill out the form below and we will confirm the slot." submitLabel="Book pickup" columns={cols} fields={PICKUP_FIELDS}
+        onSubmit={onSubmit} onReset={() => { setOut(""); push("reset"); }} />
+      {out && <pre aria-label="Submitted values" tabIndex={0} style={{ margin: 0, padding: 12, maxHeight: 260, overflow: "auto", border: "1px solid var(--line)", borderRadius: "var(--r2)", background: "var(--surf2)", color: "var(--ink)", font: "500 12px/18px var(--mono)" }}>{out}</pre>}
       <Log lines={lines} />
     </Demo>
   );
@@ -167,29 +209,101 @@ export const UI_PRO: HookDoc[] = [
   },
   {
     kind: "component", category: "Boards", importNote: IMPORT, slug: "KanbanBoard", name: "KanbanBoard", pkg: PKG, tier: "pro",
-    summary: "A Kanban board with WIP limits, drag and drop, keyboard moves, quick add, delete, search and filters.",
-    keywords: ["kanban", "board", "cards", "drag", "drop", "columns", "pipeline", "moveKanbanCard", "wip"],
-    when: ["A pipeline where cards move between stages (orders, tickets, leads).", "You need keyboard and screen-reader support, not only mouse drag."],
+    summary: "A Kanban board with WIP limits, drag and drop, keyboard moves, an add and edit form, stars, reminders, search and filters.",
+    keywords: ["kanban", "board", "cards", "drag", "drop", "columns", "pipeline", "moveKanbanCard", "wip", "reminder", "starred", "edit"],
+    when: ["A pipeline where cards move between stages (orders, tickets, leads).", "You want an add and edit form, stars and reminders without building them.", "You need keyboard and screen-reader support, not only mouse drag."],
     minimal: `import { KanbanBoard, moveKanbanCard } from "@usedevhooks/ui-pro";\n\n<KanbanBoard columns={columns} cards={cards} onCardMove={(m) => setCards((c) => moveKanbanCard(c, m))} />`,
-    signature: `interface KanbanMove { cardId: string; fromColumnId: string; toColumnId: string; index: number }\ndeclare function moveKanbanCard(cards: KanbanCard[], move: KanbanMove): KanbanCard[];\ndeclare function KanbanBoard(props: KanbanBoardProps): JSX.Element;`,
+    signature: `interface KanbanCard {\n  id: string; columnId: string; title: string; description?: string;\n  labels?: KanbanLabel[]; assignee?: string; priority?: KanbanPriority;\n  dueDate?: string;   // YYYY-MM-DD\n  reminder?: string;  // YYYY-MM-DDTHH:mm, local time\n  starred?: boolean;\n}\ninterface KanbanMove { cardId: string; fromColumnId: string; toColumnId: string; index: number }\ndeclare function moveKanbanCard(cards: KanbanCard[], move: KanbanMove): KanbanCard[];\ndeclare function KanbanBoard(props: KanbanBoardProps): JSX.Element;`,
     Demo: KanbanDemo, demoTitle: "A dispatch pipeline with nine cards",
     api: [
       { title: "KanbanBoard props", rows: [
         { name: "columns", type: "KanbanColumn[]", desc: "`{ id, title, color?, limit? }`. `limit` is a WIP limit.", required: true },
-        { name: "cards", type: "KanbanCard[]", desc: "`{ id, columnId, title, description?, labels?, assignee?, priority?, dueDate? }`, in array order.", required: true },
+        { name: "cards", type: "KanbanCard[]", desc: "All cards, in the order they show inside each column.", required: true },
         { name: "onCardMove", type: "(move: KanbanMove) => void", desc: "Drop or keyboard move. Without it cards are not draggable." },
-        { name: "onCardAdd", type: "({ columnId, title }) => void", desc: "Shows \"+ Add card\" in every column." },
-        { name: "onCardDelete", type: "(card) => void", desc: "Shows a delete button on every card." },
-        { name: "onCardClick", type: "(card) => void", desc: "Click, or Enter on a focused card." },
+        { name: "onCardAdd", type: "(draft: KanbanDraft) => void", desc: "Shows \"+ Add card\" in every column and in the toolbar. Opens the card form." },
+        { name: "onCardUpdate", type: "(card: KanbanCard) => void", desc: "Shows a star toggle and an edit button on each card. Gets the whole updated card; replace the one with the same `id`." },
+        { name: "onCardDelete", type: "(card: KanbanCard) => void", desc: "Shows a delete button on every card." },
+        { name: "onCardClick", type: "(card: KanbanCard) => void", desc: "Click, or Enter on a focused card." },
+        { name: "onReminderDue", type: "(card: KanbanCard) => void", desc: "Called once per card when its `reminder` time is reached, including reminders already past on mount, while the board is mounted." },
         { name: "strictLimits", type: "boolean", default: "false", desc: "Reject moves into a full column." },
-        { name: "showToolbar", type: "boolean", default: "true", desc: "Search, priority and assignee filters." },
+        { name: "showToolbar", type: "boolean", default: "true", desc: "Search, priority, assignee and Starred filters, plus the toolbar \"Add card\" button." },
+        { name: "defaultColumnId", type: "string", default: "first column", desc: "Column the toolbar's \"Add card\" button creates in." },
         { name: "emptyText", type: "ReactNode", default: "\"No cards\"", desc: "Text in an empty column." },
         { name: "now / locale / maxHeight / ariaLabel / className", type: "misc", desc: "\"Today\" for due dates, date locale, scroll height, accessible name, extra class." },
       ] },
+      { title: "KanbanCard", rows: [
+        { name: "id / columnId / title", type: "string", desc: "Required. `columnId` decides where it shows.", required: true },
+        { name: "description", type: "string", desc: "Shown under the title, two lines at most." },
+        { name: "labels", type: "{ text: string; color?: string }[]", desc: "Tag chips. Any CSS colour." },
+        { name: "assignee", type: "string", desc: "Shown as initials." },
+        { name: "priority", type: "low | medium | high | urgent", desc: "Coloured bar on the card edge." },
+        { name: "dueDate", type: "string", desc: "`YYYY-MM-DD`. Highlighted when overdue or today." },
+        { name: "reminder", type: "string", desc: "`YYYY-MM-DDTHH:mm`, local time. See `onReminderDue`." },
+        { name: "starred", type: "boolean", desc: "Filled star; the Starred toggle filters on it." },
+      ] },
+      { title: "KanbanDraft (what the add form gives you)", rows: [
+        { name: "columnId / title", type: "string", desc: "Always present.", required: true },
+        { name: "description / assignee / priority / dueDate / reminder / starred", type: "as on KanbanCard", desc: "Only the fields the user filled in." },
+        { name: "labels", type: "KanbanLabel[]", desc: "Tags typed in the form. Existing tags keep their colour." },
+      ] },
     ],
-    examples: [{ title: "Apply a move on your server", desc: "`moveKanbanCard` updates local state; send the same `KanbanMove` to your API.", code: `onCardMove={async (m) => {\n  setCards((c) => moveKanbanCard(c, m));\n  await fetch(\`/api/cards/\${m.cardId}/move\`, { method: "POST", body: JSON.stringify(m) });\n}}` }],
-    gotchas: ["Mouse drag uses native drag and drop, which does not work with touch. Use the keyboard flow, or open your own move menu from `onCardClick`.", "`index` counts all cards in the target column, including ones hidden by a filter.", "`priority` is `low`, `medium`, `high` or `urgent`. `dueDate` is an ISO date.", "Keyboard: Space picks up and drops, arrows move, Escape drops in place, Enter opens."],
-    related: ["CalendarPro", "OrderStatusTracker", "Table"],
+    examples: [
+      { title: "Add a card from the form", desc: "Give it an id, then keep the draft's fields as they are.", code: `onCardAdd={(draft) => setCards((c) => [...c, { ...draft, id: crypto.randomUUID() }])}` },
+      { title: "Handle a reminder once", desc: "Clear `reminder` after it fires so a reload does not fire it again.", code: `onReminderDue={(card) => {\n  notify(\`Reminder: \${card.title}\`);\n  setCards((c) => c.map((x) => (x.id === card.id ? { ...x, reminder: undefined } : x)));\n}}` },
+      { title: "Apply a move on your server", desc: "`moveKanbanCard` updates local state; send the same `KanbanMove` to your API.", code: `onCardMove={async (m) => {\n  setCards((c) => moveKanbanCard(c, m));\n  await fetch(\`/api/cards/\${m.cardId}/move\`, { method: "POST", body: JSON.stringify(m) });\n}}` },
+    ],
+    gotchas: ["It is controlled: nothing changes unless your handler updates `cards`. A missing handler hides its button.", "Mouse drag uses native drag and drop, which does not work with touch. Use the keyboard flow, or open your own move menu from `onCardClick`.", "`index` counts all cards in the target column, including ones hidden by a filter.", "Override the `--hkk-*` colour variables with `className` on the board. Values set on a parent element are ignored.", "On a dark page the add and edit form's field labels keep a fixed dark colour. Give `.hk-kanban-form` a light background in your CSS, or keep the board on a light surface.", "Keyboard: Space picks up and drops, arrows move, Escape drops in place, Enter opens."],
+    related: ["CalendarPro", "FormCreator", "OrderStatusTracker", "Table"],
+  },
+  {
+    kind: "component", stage: "light", category: "Forms", importNote: IMPORT, slug: "FormCreator", name: "FormCreator", pkg: PKG, tier: "pro",
+    summary: "Builds a complete form from a list of field definitions, checks it on submit and hands you every value.",
+    keywords: ["form creator", "form builder", "form", "fields", "validation", "required", "submit", "reset", "columns", "input", "select", "date", "file", "builder"],
+    when: ["A form you can describe as data: sign-up, request, settings or intake forms.", "You want the `@usedevhooks/ui` controls, error messages and focus handling without wiring each one.", "The field list comes from configuration or an API."],
+    minimal: `import { FormCreator } from "@usedevhooks/ui-pro";\n\n<FormCreator\n  title="Create an account"\n  submitLabel="Create account"\n  fields={[\n    { type: "text", name: "firstName", label: "First name", required: true },\n    { type: "email", name: "email", label: "Email", required: true },\n  ]}\n  onSubmit={(values) => console.log(values)}\n/>`,
+    signature: `interface FormCreatorField {\n  type: FormCreatorFieldType;\n  name: string;            // key of the value in onSubmit, unique\n  label: string;\n  placeholder?: string; helperText?: string; required?: boolean;\n  options?: string[];      // select, radio\n  defaultValue?: string | boolean;\n  accept?: string; multiple?: boolean;          // file\n  onClick?: () => void;                         // button\n  fullWidth?: boolean;                          // with columns > 1\n  fromLabel?: string; toLabel?: string;         // daterange\n}\ntype FormCreatorValue = string | boolean | File[] | FormCreatorDateRange;\ntype FormCreatorValues = Record<string, FormCreatorValue>;\ndeclare function FormCreator(props: FormCreatorProps): JSX.Element;`,
+    Demo: FormCreatorDemo, demoTitle: "A pickup request, two columns",
+    api: [
+      { title: "FormCreator props", rows: [
+        { name: "fields", type: "FormCreatorField[]", desc: "Fields in display order.", required: true },
+        { name: "title", type: "string", desc: "Heading above the form. Also names the form for screen readers." },
+        { name: "subtext", type: "string", desc: "Short text under the heading." },
+        { name: "onSubmit", type: "(values: FormCreatorValues) => void", desc: "Called with the values once every check passes." },
+        { name: "onReset", type: "() => void", desc: "Called after Reset has restored the initial values." },
+        { name: "submitLabel", type: "string", default: "\"Submit\"", desc: "Text of the automatic Submit button. Ignored if `fields` has its own `submit` field." },
+        { name: "columns", type: "1 | 2 | 3", default: "1", desc: "Fields per row. The form stacks to one column when it is narrower than about 520 px." },
+        { name: "className", type: "string", desc: "Extra class on the `<form>`. Use it to override the `--hkf-*` variables." },
+      ] },
+      { title: "Field types", rows: [
+        { name: "text, email, password, number, url, tel, color, range, time", type: "string", desc: "Single-line inputs. `email` and `url` are also format-checked when filled in." },
+        { name: "textarea", type: "string", desc: "Multi-line text." },
+        { name: "select, radio", type: "string", desc: "One choice from `options`." },
+        { name: "checkbox", type: "boolean", desc: "With `required` it must be ticked." },
+        { name: "date", type: "\"YYYY-MM-DD\" | \"\"", desc: "Date picker. `defaultValue` takes `YYYY-MM-DD`." },
+        { name: "daterange", type: "{ from: string; to: string }", desc: "Two date pickers, labelled by `fromLabel` and `toLabel` (default \"From\" and \"To\"). The end cannot be before the start." },
+        { name: "file", type: "File[]", desc: "File uploader. Uses `accept` and `multiple`." },
+        { name: "submit, reset, button", type: "none", desc: "Buttons, shown in one row under the fields. `button` runs its `onClick` and does not submit." },
+      ] },
+      { title: "Field keys", rows: [
+        { name: "type / name / label", type: "string", desc: "Required. `name` is the key in the submitted values and must be unique. For buttons, `label` is the text.", required: true },
+        { name: "placeholder", type: "string", desc: "Hint inside the control." },
+        { name: "helperText", type: "string", desc: "Hint under the control. Shown for single-line inputs and `textarea` only." },
+        { name: "required", type: "boolean", desc: "Blocks submit while empty and adds a `*` to the label." },
+        { name: "options", type: "string[]", desc: "Choices for `select` and `radio`." },
+        { name: "defaultValue", type: "string | boolean", desc: "Initial value: boolean for `checkbox`, string for everything else. Reset restores it." },
+        { name: "accept / multiple", type: "string / boolean", desc: "`file` only." },
+        { name: "onClick", type: "() => void", desc: "`button` only." },
+        { name: "fullWidth", type: "boolean", desc: "With `columns` above 1, take the whole row." },
+        { name: "fromLabel / toLabel", type: "string", desc: "`daterange` only." },
+      ], note: "Checks on submit: `required`, a valid email for `email`, a valid URL for `url`, and an end date that is not before the start. Errors show under each field and focus moves to the first one." },
+    ],
+    examples: [
+      { title: "Read the values", desc: "Dates are `YYYY-MM-DD` strings, a date range is `{ from, to }`, files are `File[]`.", code: `onSubmit={async (v) => {\n  const pickup = v.pickup as string;            // "2026-12-24" or ""\n  const window = v.window as { from: string; to: string };\n  const photos = v.photos as File[];\n  await api.book({ pickup, window, photoCount: photos.length });\n}}` },
+      { title: "Your own submit button", desc: "A `submit` field replaces the automatic one and sits where you list it.", code: `fields={[\n  { type: "email", name: "email", label: "Email", required: true },\n  { type: "reset", name: "reset", label: "Clear" },\n  { type: "submit", name: "go", label: "Send invite" },\n]}` },
+      { title: "Start with values", desc: "Set `defaultValue` on `color` and `range` too, or they submit an empty string until touched.", code: `fields={[\n  { type: "range", name: "budget", label: "Budget", defaultValue: "50" },\n  { type: "color", name: "brand", label: "Brand colour", defaultValue: "#1d4ed8" },\n  { type: "checkbox", name: "news", label: "Newsletter", defaultValue: true },\n]}` },
+    ],
+    gotchas: ["Give every field a unique `name`: it is the key of the value.", "`color` and `range` submit an empty string until the user changes them, unless you set a `defaultValue`.", "`helperText` is not shown for `select`, `radio`, `checkbox`, `date`, `daterange` or `file`. Put the hint in the label.", "Override colours with `className` on the form (`--hkf-ink`, `--hkf-muted`, `--hkf-danger`, `--hkf-gap`). Values set on a parent are ignored.", "The controls ship light colours only, so keep the form on a light surface.", "`@usedevhooks/ui` and both stylesheets must be installed."],
+    related: ["Input", "Dropdown", "DatePicker", "FileUploader", "KanbanBoard"],
   },
   {
     kind: "component", category: "Charts", importNote: IMPORT, slug: "AreaChart", name: "AreaChart", pkg: PKG, tier: "pro",

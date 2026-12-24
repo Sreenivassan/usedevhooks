@@ -66,9 +66,13 @@ export const KANBAN_COLUMNS: KanbanColumn[] = [
 ];
 /** Order value per card id, for the column totals. */
 export const CARD_VALUE: Record<string, number> = {};
+/** Cards that start starred, and cards with a reminder tomorrow at 10:00 (local). */
+const STARRED = new Set(["k1", "k3"]);
+const REMIND: Record<string, () => string> = { k5: () => `${isoDay(1)}T10:00` };
 export function makeCards(): KanbanCard[] {
   const c = (id: string, columnId: string, title: string, rs: number, assignee: string, priority: KanbanCard["priority"], due: number, labels: string[] = []): KanbanCard => (CARD_VALUE[id] = rs, {
     id, columnId, title, description: `Order value ${new Intl.NumberFormat("en-IN").format(rs).replace(/^/, "Rs ")}`, assignee, priority, dueDate: isoDay(due), labels: labels.map((text) => ({ text })),
+    ...(STARRED.has(id) ? { starred: true } : {}), ...(REMIND[id] ? { reminder: REMIND[id]() } : {}),
   });
   return [
     c("k1", "new", "PKG-4820 Meenakshi Traders", 1250000, "Anitha", "urgent", 1, ["Dealer"]),

@@ -179,7 +179,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .outline-col { display: none; }
 @media (min-width: 1280px) { .outline-col { display: block !important; } }
 .search { min-width: 0; }
-@media (max-width: 520px) { .brand span:last-child { display: none; } .kbd { display: none; } }
+@media (max-width: 520px) { .brand span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } .kbd { display: none; } }
 .doc pre, .doc .codeblock { max-width: 100%; }
 .doc h1, .doc h2 { overflow-wrap: anywhere; }
 .doc ul.list { list-style: disc; }
@@ -283,3 +283,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .tile dd small { display: block; font-weight: 400; }
 .tile dd small .dot { margin-right: 6px; }
 .tile dl, dl.tile { margin: 0; }
+
+/* ---- AA contrast for package defaults that fall short: Kanban's primary button and FormCreator's hint, placeholder and link colours ---- */
+.hk-kanban .hk-kanban-btn--primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.hk-formcreator .hk-input-helper, .hk-formcreator .hk-dropdown-placeholder, .hk-formcreator .hk-file-hint { color: #64748b; }
+.hk-formcreator .hk-file-browse { color: #4338ca; }
+.hk-formcreator .hk-formcreator-submit { background: #1d4ed8; }
+.hk-formcreator .hk-formcreator-submit:hover { background: #1e40af; }

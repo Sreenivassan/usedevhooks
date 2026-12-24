@@ -21,7 +21,7 @@ export default function Kanban() {
 
   return (
     <article className="doc wide" aria-labelledby="page-title">
-      <ModuleHeader title="Kanban" lead="A dispatch pipeline. Drag a card, or focus it and press Space, then use the arrow keys. Packing has a limit of three cards."
+      <ModuleHeader title="Kanban" lead="A dispatch pipeline. Drag a card, or focus it and press Space, then use the arrow keys. Edit or star a card, or set a reminder. Packing has a limit of three cards."
         uses={[{ name: "KanbanBoard", to: "/components/KanbanBoard" }, { name: "Toast", to: "/components/Toast" }]} />
       <div className="tiles" style={{ marginTop: 16 }}>
         {KANBAN_COLUMNS.map((c) => {
@@ -41,7 +41,9 @@ export default function Kanban() {
       <h2 className="sr-only">Board</h2>
       <KanbanBoard
         columns={KANBAN_COLUMNS} cards={cards} strictLimits={strict} onCardMove={move}
-        onCardAdd={({ columnId, title: t }) => { const id = `n${Date.now()}`; CARD_VALUE[id] = 0; setCards((c) => [...c, { id, columnId, title: t }]); push(`added "${t}" to ${title(columnId)}`); }}
+        onCardAdd={(draft) => { const id = `n${Date.now()}`; CARD_VALUE[id] = 0; setCards((c) => [...c, { ...draft, id }]); push(`added "${draft.title}" to ${title(draft.columnId)}`); }}
+        onCardUpdate={(card) => { setCards((c) => c.map((x) => (x.id === card.id ? card : x))); push(`updated ${card.title}${card.starred ? " (starred)" : ""}`); }}
+        onReminderDue={(card) => { addToast({ type: "info", message: `Reminder: ${card.title}` }); push(`reminder due: ${card.title}`); setCards((c) => c.map((x) => (x.id === card.id ? { ...x, reminder: undefined } : x))); }}
         onCardDelete={(card) => { setCards((c) => c.filter((x) => x.id !== card.id)); push(`deleted ${card.title}`); }}
         onCardClick={(card) => push(`opened ${card.title}`)}
       />
